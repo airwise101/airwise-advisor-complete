@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aireise Advisor - Thailand AQI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;700&display=swap');
+        body { font-family: 'Sarabun', sans-serif; background-color: #f8fafc; }
+        .card { background: white; border-radius: 1.5rem; border: 1px solid #e2e8f0; }
+        select { cursor: pointer; }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+
+    <div class="max-w-6xl mx-auto">
+        <div class="flex flex-col md:flex-row md:items-center justify-between mb-10 gap-4">
+            <div>
+                <h1 class="text-5xl font-black text-blue-600 tracking-tight">Aireise Advisor</h1>
+                <p class="text-gray-500 mt-2 text-lg">ระบบตรวจสอบสภาพอากาศและคำแนะนำสุขภาพรายพื้นที่</p>
+            </div>
+            <div class="flex items-center space-x-2 bg-white p-2 rounded-2xl shadow-sm border">
+                <span class="w-3 h-3 bg-green-500 rounded-full animate-pulse"></span>
+                <span class="text-sm font-bold text-gray-700">สถานะ: ข้อมูลจำลองอัปเดตล่าสุด</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <div class="lg:col-span-2 space-y-8">
+                <div class="card p-8 shadow-xl">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                        <div>
+                            <label class="block text-sm font-bold text-gray-400 uppercase tracking-wider mb-2">เลือกจังหวัด (77 จังหวัด)</label>
+                            <select id="provinceSelect" class="w-full p-4 bg-gray-50 border-2 border-gray-100 rounded-2xl focus:border-blue-500 outline-none transition-all text-lg font-semibold" onchange="changeProvince(this.value)">
+                                </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-400 uppercase tracking-wider mb-2">เลือกอำเภอสำคัญ</label>
+                            <select id="areaSelect" class="w-full p-4 bg-gray-50 border-2 border-gray-100 rounded-2xl focus:border-blue-500 outline-none transition-all text-lg font-semibold" onchange="changeArea(this.value)">
+                                </select>
+                        </div>
+                    </div>
+
+                    <div class="text-center py-10 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-3xl border border-blue-100">
+                        <p id="display-location" class="text-blue-900 font-bold text-xl mb-2">--</p>
+                        <div id="pm25-value" class="text-8xl font-black text-blue-600 tracking-tighter">--</div>
+                        <p class="text-2xl font-bold text-blue-400 uppercase mt-2">µg/m³ PM2.5</p>
+                    </div>
+                </div>
+
+                <div class="card p-8 shadow-lg">
+                    <h3 class="font-bold text-xl text-gray-800 mb-6 flex items-center">
+                        <span class="w-2 h-8 bg-blue-500 rounded-full mr-3"></span>
+                        เปรียบเทียบค่าฝุ่นในพื้นที่ใกล้เคียง
+                    </h3>
+                    <canvas id="provinceBarChart" style="max-height: 350px;"></canvas>
+                </div>
+            </div>
+
+            <div class="space-y-8">
+                <div class="card p-8 shadow-lg border-t-8 border-blue-500">
+                    <h2 class="text-2xl font-bold mb-6 text-gray-800">🏥 ข้อมูลสุขภาพ</h2>
+                    <div class="space-y-4">
+                        <label class="flex items-center p-4 bg-gray-50 rounded-2xl cursor-pointer hover:bg-blue-50 transition-colors">
+                            <input type="checkbox" id="hasAsthma" class="w-6 h-6 rounded-lg text-blue-600" onchange="updateHealthProfile()">
+                            <span class="ml-4 font-semibold text-gray-700">โรคหอบหืด</span>
+                        </label>
+                        <label class="flex items-center p-4 bg-gray-50 rounded-2xl cursor-pointer hover:bg-blue-50 transition-colors">
+                            <input type="checkbox" id="hasCOPD" class="w-6 h-6 rounded-lg text-blue-600" onchange="updateHealthProfile()">
+                            <span class="ml-4 font-semibold text-gray-700">โรคปอดอุดกั้น</span>
+                        </label>
+                        <label class="flex items-center p-4 bg-gray-50 rounded-2xl cursor-pointer hover:bg-blue-50 transition-colors">
+                            <input type="checkbox" id="hasAllergies" class="w-6 h-6 rounded-lg text-blue-600" onchange="updateHealthProfile()">
+                            <span class="ml-4 font-semibold text-gray-700">โรคภูมิแพ้</span>
+                        </label>
+                    </div>
+                    <div id="profile-status" class="mt-8 p-5 rounded-2xl text-center font-bold transition-all shadow-inner">
+                        กรุณาระบุข้อมูลสุขภาพของคุณ
+                    </div>
+                </div>
+
+                <div class="card p-8 shadow-lg">
+                    <h3 class="font-bold text-gray-800 mb-6 flex items-center">
+                        <span class="w-2 h-8 bg-red-400 rounded-full mr-3"></span>
+                        แนวโน้ม 7 วัน
+                    </h3>
+                    <canvas id="trendLineChart"></canvas>
+                </div>
+
+                <div id="aqi-legend" class="space-y-4">
+                    </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // ข้อมูล 77 จังหวัด และอำเภอเด่น
+        const thailandData = {
+            "กรุงเทพมหานคร": {"พระนคร": 48, "ปทุมวัน": 55, "จตุจักร": 52, "บางนา": 49, "ดอนเมือง": 50},
+            "เชียงใหม่": {"เมืองเชียงใหม่": 42, "แม่ริม": 38, "หางดง": 35, "จอมทอง": 30, "เชียงดาว": 45},
+            "เชียงราย": {"เมืองเชียงราย": 40, "แม่สาย": 55, "เชียงของ": 32},
+            "ขอนแก่น": {"เมืองขอนแก่น": 38, "ชุมแพ": 32, "กระนวน": 30},
+            "นครราชสีมา": {"เมืองนครราชสีมา": 44, "ปากช่อง": 35, "วังน้ำเขียว": 28},
+            "ชลบุรี": {"เมืองชลบุรี": 45, "บางละมุง": 40, "ศรีราชา": 42, "สัตหีบ": 30},
+            "ภูเก็ต": {"เมืองภูเก็ต": 25, "กะทู้": 22, "ถลาง": 24},
+            "สงขลา": {"เมืองสงขลา": 28, "หาดใหญ่": 32, "สะเดา": 26},
+            "สมุทรปราการ": {"เมืองสมุทรปราการ": 55, "พระประแดง": 58, "บางพลี": 52},
+            "นนทบุรี": {"เมืองนนทบุรี": 52, "ปากเกร็ด": 48, "บางใหญ่": 45},
+            "ปทุมธานี": {"เมืองปทุมธานี": 50, "คลองหลวง": 54, "ธัญบุรี": 52},
+            "พระนครศรีอยุธยา": {"พระนครศรีอยุธยา": 48, "วังน้อย": 45, "บางปะอิน": 46},
+            "สระบุรี": {"เมืองสระบุรี": 55, "แก่งคอย": 58, "มวกเหล็ก": 35},
+            "ลพบุรี": {"เมืองลพบุรี": 42, "ชัยบาดาล": 38},
+            "นครปฐม": {"เมืองนครปฐม": 48, "สามพราน": 50, "กำแพงแสน": 45},
+            "สุพรรณบุรี": {"เมืองสุพรรณบุรี": 40, "เดิมบางนางบวช": 35},
+            "กาญจนบุรี": {"เมืองกาญจนบุรี": 38, "ทองผาภูมิ": 25, "สังขละบุรี": 22},
+            "ราชบุรี": {"เมืองราชบุรี": 45, "โพธาราม": 42, "สวนผึ้ง": 30},
+            "เพชรบุรี": {"เมืองเพชรบุรี": 35, "ชะอำ": 28},
+            "ประจวบคีรีขันธ์": {"เมืองประจวบฯ": 30, "หัวหิน": 25, "ปราณบุรี": 28},
+            "ระยอง": {"เมืองระยอง": 48, "ปลวกแดง": 52, "บ้านฉาง": 45},
+            "จันทบุรี": {"เมืองจันทบุรี": 32, "สอยดาว": 28},
+            "ตราด": {"เมืองตราด": 25, "เกาะช้าง": 20},
+            "ฉะเชิงเทรา": {"เมืองฉะเชิงเทรา": 45, "บางปะกง": 48},
+            "ปราจีนบุรี": {"เมืองปราจีนบุรี": 42, "กบินทร์บุรี": 45},
+            "นครนายก": {"เมืองนครนายก": 30, "บ้านนา": 32},
+            "นครสวรรค์": {"เมืองนครสวรรค์": 45, "ลาดยาว": 40},
+            "อุทัยธานี": {"เมืองอุทัยธานี": 35, "บ้านไร่": 28},
+            "กำแพงเพชร": {"เมืองกำแพงเพชร": 40, "คลองลาน": 32},
+            "ตาก": {"เมืองตาก": 38, "แม่สอด": 45},
+            "สุโขทัย": {"เมืองสุโขทัย": 38, "ศรีสัชนาลัย": 35},
+            "พิษณุโลก": {"เมืองพิษณุโลก": 42, "นครไทย": 35},
+            "พิจิตร": {"เมืองพิจิตร": 38},
+            "เพชรบูรณ์": {"เมืองเพชรบูรณ์": 35, "เขาค้อ": 25, "หล่มสัก": 32},
+            "แม่ฮ่องสอน": {"เมืองแม่ฮ่องสอน": 45, "ปาย": 48},
+            "ลำพูน": {"เมืองลำพูน": 40, "บ้านโฮ่ง": 35},
+            "ลำปาง": {"เมืองลำปาง": 42, "แม่เมาะ": 55},
+            "แพร่": {"เมืองแพร่": 38},
+            "น่าน": {"เมืองน่าน": 35, "ปัว": 32},
+            "พะเยา": {"เมืองพะเยา": 38},
+            "อุดรธานี": {"เมืองอุดรธานี": 40, "บ้านดุง": 35},
+            "หนองคาย": {"เมืองหนองคาย": 35},
+            "บึงกาฬ": {"เมืองบึงกาฬ": 32},
+            "หนองบัวลำภู": {"เมืองหนองบัวลำภู": 35},
+            "เลย": {"เมืองเลย": 35, "เชียงคาน": 30, "ภูกระดึง": 25},
+            "สกลนคร": {"เมืองสกลนคร": 32},
+            "นครพนม": {"เมืองนครพนม": 30, "ธาตุพนม": 32},
+            "มุกดาหาร": {"เมืองมุกดาหาร": 32},
+            "ชัยภูมิ": {"เมืองชัยภูมิ": 35, "ภูเขียว": 32},
+            "มหาสารคาม": {"เมืองมหาสารคาม": 38, "กันทรวิชัย": 35},
+            "กาฬสินธุ์": {"เมืองกาฬสินธุ์": 35},
+            "ร้อยเอ็ด": {"เมืองร้อยเอ็ด": 38},
+            "ยโสธร": {"เมืองยโสธร": 35},
+            "อำนาจเจริญ": {"เมืองอำนาจเจริญ": 32},
+            "อุบลราชธานี": {"เมืองอุบลราชธานี": 35, "วารินชำราบ": 38},
+            "ศรีสะเกษ": {"เมืองศรีสะเกษ": 35, "กันทรลักษ์": 32},
+            "สุรินทร์": {"เมืองสุรินทร์": 35},
+            "บุรีรัมย์": {"เมืองบุรีรัมย์": 35, "นางรอง": 32},
+            "นครศรีธรรมราช": {"เมืองนครศรีฯ": 28, "ทุ่งสง": 30},
+            "กระบี่": {"เมืองกระบี่": 22, "อ่าวนาง": 20},
+            "พังงา": {"เมืองพังงา": 22},
+            "ระนอง": {"เมืองระนอง": 20},
+            "สุราษฎร์ธานี": {"เมืองสุราษฎร์ฯ": 25, "เกาะสมุย": 20, "พะงัน": 18},
+            "ตรัง": {"เมืองตรัง": 25},
+            "พัทลุง": {"เมืองพัทลุง": 25},
+            "สตูล": {"เมืองสตูล": 22},
+            "ปัตตานี": {"เมืองปัตตานี": 25},
+            "ยะลา": {"เมืองยะลา": 25, "เบตง": 20},
+            "นราธิวาส": {"เมืองนราธิวาส": 25, "สุไหงโก-ลก": 28},
+            "สมุทรสาคร": {"เมืองสมุทรสาคร": 60, "กระทุ่มแบน": 58},
+            "สมุทรสงคราม": {"เมืองสมุทรสงคราม": 45},
+            "ชัยนาท": {"เมืองชัยนาท": 40},
+            "อ่างทอง": {"เมืองอ่างทอง": 42},
+            "สิงห์บุรี": {"เมืองสิงห์บุรี": 42},
+            "สระแก้ว": {"เมืองสระแก้ว": 40, "อรัญประเทศ": 42},
+            "อุตรดิตถ์": {"เมืองอุตรดิตถ์": 38}
+        };
+
+        let currentProvince = "กรุงเทพมหานคร";
+        let barChart, lineChart;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            initProvinceSelect();
+            initCharts();
+            updateProvince("กรุงเทพมหานคร");
+            renderLegend();
+        });
+
+        function initProvinceSelect() {
+            const pSelect = document.getElementById("provinceSelect");
+            // เรียงชื่อจังหวัดตามตัวอักษร
+            const sortedProvinces = Object.keys(thailandData).sort((a, b) => a.localeCompare(b, 'th'));
+            pSelect.innerHTML = sortedProvinces.map(p => `<option value="${p}">${p}</option>`).join("");
+        }
+
+        function initCharts() {
+            const ctxBar = document.getElementById("provinceBarChart").getContext("2d");
+            barChart = new Chart(ctxBar, {
+                type: 'bar',
+                data: { labels: [], datasets: [{ label: 'ค่า PM2.5', data: [], backgroundColor: '#3b82f6', borderRadius: 10 }] },
+                options: { responsive: true, plugins: { legend: { display: false } } }
+            });
+
+            const ctxLine = document.getElementById("trendLineChart").getContext("2d");
+            lineChart = new Chart(ctxLine, {
+                type: 'line',
+                data: { 
+                    labels: ["จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส.", "อา."], 
+                    datasets: [{ data: [], borderColor: '#ef4444', tension: 0.4, fill: true, backgroundColor: 'rgba(239,68,68,0.05)', pointRadius: 5 }] 
+                },
+                options: { responsive: true, plugins: { legend: { display: false } } }
+            });
+        }
+
+        function changeProvince(province) {
+            currentProvince = province;
+            updateProvince(province);
+        }
+
+        function updateProvince(province) {
+            const areas = thailandData[province];
+            const aSelect = document.getElementById("areaSelect");
+            aSelect.innerHTML = Object.keys(areas).map(a => `<option value="${a}">${a}</option>`).join("");
+            
+            barChart.data.labels = Object.keys(areas);
+            barChart.data.datasets[0].data = Object.values(areas);
+            barChart.update();
+
+            changeArea(Object.keys(areas)[0]);
+        }
+
+        function changeArea(area) {
+            const value = thailandData[currentProvince][area];
+            document.getElementById("display-location").innerText = `${area}, ${currentProvince}`;
+            document.getElementById("pm25-value").innerText = value;
+            
+            // เปลี่ยนสีตัวเลขตามค่าฝุ่น
+            const valEl = document.getElementById("pm25-value");
+            if(value <= 25) valEl.className = "text-8xl font-black text-green-500 tracking-tighter";
+            else if(value <= 50) valEl.className = "text-8xl font-black text-yellow-500 tracking-tighter";
+            else valEl.className = "text-8xl font-black text-red-500 tracking-tighter";
+
+            updateTrendChart(value);
+            updateHealthProfile();
+        }
+
+        function updateTrendChart(baseValue) {
+            const newData = Array.from({length: 7}, () => baseValue + Math.floor(Math.random() * 15 - 7));
+            lineChart.data.datasets[0].data = newData;
+            lineChart.update();
+        }
+
+        function updateHealthProfile() {
+            const isAtRisk = document.getElementById("hasAsthma").checked || 
+                             document.getElementById("hasCOPD").checked || 
+                             document.getElementById("hasAllergies").checked;
+            
+            const statusBox = document.getElementById("profile-status");
+            if (isAtRisk) {
+                statusBox.innerText = "⚠️ พื้นที่เสี่ยง: ควรเลี่ยงกิจกรรมที่โล่งแจ้ง";
+                statusBox.className = "mt-8 p-5 rounded-2xl text-center font-bold bg-red-50 text-red-600 border border-red-100 shadow-sm";
+            } else {
+                statusBox.innerText = "✅ สภาพร่างกายปกติ: ติดตามค่าฝุ่นสม่ำเสมอ";
+                statusBox.className = "mt-8 p-5 rounded-2xl text-center font-bold bg-green-50 text-green-600 border border-green-100 shadow-sm";
+            }
+        }
+
+        function renderLegend() {
+            const legendData = [
+                { color: 'bg-green-500', label: '0-25: อากาศดีมาก', desc: 'ทำกิจกรรมกลางแจ้งได้ตามปกติ' },
+                { color: 'bg-yellow-500', label: '26-50: ปานกลาง', desc: 'กลุ่มเสี่ยงควรลดเวลาทำกิจกรรมกลางแจ้ง' },
+                { color: 'bg-red-500', label: '51+: เริ่มมีผลเสีย', desc: 'ควรสวมหน้ากากอนามัย N95 เมื่อออกข้างนอก' }
+            ];
+            document.getElementById("aqi-legend").innerHTML = legendData.map(item => `
+                <div class="flex items-center p-4 bg-white rounded-2xl border border-gray-100 shadow-sm">
+                    <div class="w-4 h-4 ${item.color} rounded-full flex-shrink-0"></div>
+                    <div class="ml-4">
+                        <div class="font-bold text-gray-800 text-sm">${item.label}</div>
+                        <div class="text-xs text-gray-400">${item.desc}</div>
+                    </div>
+                </div>
+            `).join("");
+        }
+    </script>
+</body>
+</html>
